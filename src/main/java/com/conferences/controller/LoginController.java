@@ -27,6 +27,9 @@ import javafx.stage.Stage;
 public class LoginController implements Initializable
 {
     @FXML
+    private Label titleLabel;
+
+    @FXML
     private Label headingLabel;
 
     @FXML
@@ -89,6 +92,7 @@ public class LoginController implements Initializable
 
     private void applyLocalization()
     {
+        titleLabel.setText(LocalizationManager.get("app.title"));
         headingLabel.setText(LocalizationManager.get("login.heading"));
         subheadingLabel.setText(LocalizationManager.get("login.subheading"));
         languageLabel.setText(LocalizationManager.get("lang.label"));

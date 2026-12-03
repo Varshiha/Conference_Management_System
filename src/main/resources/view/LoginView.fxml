@@ -15,7 +15,7 @@
     <!-- Top Banner -->
     <top>
         <HBox alignment="CENTER" prefHeight="64" style="-fx-background-color: #9E0B28;">
-            <Label style="-fx-text-fill: #FFFFFF; -fx-font-size: 20px; -fx-font-weight: bold;" text="%app.title" />
+            <Label fx:id="titleLabel" style="-fx-text-fill: #FFFFFF; -fx-font-size: 20px; -fx-font-weight: bold;" text="%app.title" />
         </HBox>
     </top>
 
