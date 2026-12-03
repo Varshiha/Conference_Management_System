@@ -6,20 +6,31 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.logging.Level;
 
 import com.conferences.model.Conference;
 import com.conferences.model.DatabaseConnection;
+import com.conferences.model.LocalizationManager;
 import com.conferences.model.UserSession;
+import com.conferences.service.ApplicationLogger;
+import com.conferences.service.ConferenceServices;
 
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 public class ParticipantPanelController implements Initializable
 {
@@ -30,10 +41,26 @@ public class ParticipantPanelController implements Initializable
     @FXML private TableColumn<Conference, LocalDateTime> colStartTime;
     @FXML private TableColumn<Conference, LocalDateTime> colEndTime;
     @FXML private TableColumn<Conference, String> colLocation;
+
+    private ConferenceServices service = new ConferenceServices();
+    private static final ApplicationLogger logger = ApplicationLogger.getInstance();
+    private int SQLStatementFlag = 0;
     
     @Override
     @FXML public void initialize(URL url, ResourceBundle bundle)
     {
+        if(!UserSession.isLoggedIn())
+        {
+            Platform.runLater(() -> {
+                service.alertMessage(LocalizationManager.get("alert.isLoggedIn"), Alert.AlertType.ERROR);
+                try{
+                    goToLogPage();
+                } catch(Exception e){
+                    logger.log(Level.SEVERE, "Redirecting to loggin page.", e);
+                }
+            });
+        }
+
         colId.setCellValueFactory(new PropertyValueFactory<>("conferenceID"));
         colTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
         colCapacity.setCellValueFactory(new PropertyValueFactory<>("capacity"));
@@ -48,7 +75,24 @@ public class ParticipantPanelController implements Initializable
     private void loadData() throws SQLException
     {
         ObservableList<Conference> dList = FXCollections.observableArrayList();
-        String sql = "SELECT * FROM Conferences"; // Later: Use flags and case for options
+        String sql = "SELECT * FROM Conferences";
+        switch (SQLStatementFlag){
+            case 0:
+                sql = "SELECT * FROM Conferences";
+                break;
+            case 1:
+                sql = """
+                SELECT * 
+                FROM Conferences LEFT JOIN Registrations ON Conferences.C_ID = Registrations.C_ID
+                WHERE (Status = CONFIRMED) AND (U_ID ="""+UserSession.getCurrentUser().getId()+");";
+                break;
+            case 2:
+                sql = """
+                SELECT * 
+                FROM Conferences LEFT JOIN Registrations ON Conferences.C_ID = Registrations.C_ID
+                WHERE (Status = WAITLISTED) AND (U_ID ="""+UserSession.getCurrentUser().getId()+");";
+                break;
+        }
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
@@ -68,15 +112,6 @@ public class ParticipantPanelController implements Initializable
                 tableConferences.setItems(dList);
 
             } catch(SQLException e){throw e;}
-
-        //TODO
-        if(!UserSession.isLoggedIn()) //I'll move to correct spot later - Daniel
-        {
-            //pls do the same thing here swithc it back to log in page
-
-            //and pls when u add the logout button its gonna have 
-            // the same logic as the one in admin panel controller
-        }
     }
 
 
@@ -93,10 +128,31 @@ public class ParticipantPanelController implements Initializable
 
     // These first 2 will change a flag int (will add later) and that will change the sql in loadData().
     @SuppressWarnings("unused")
-    @FXML private void listConfirmed(){}
+    @FXML private void listConfirmed(){SQLStatementFlag=1;}
     @SuppressWarnings("unused")
-    @FXML private void listWaitlisted(){}
+    @FXML private void listWaitlisted(){SQLStatementFlag=2;}
     @SuppressWarnings("unused")
     @FXML private void changeLanguage(){}
+
+    private void goToLogPage() throws Exception{
+        closeChildWindows();
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/LoginView.fxml"), LocalizationManager.getBundle());
+        Parent r = loader.load();
+        Stage stage = (Stage) tableConferences.getScene().getWindow();
+        stage.setScene(new Scene(r));
+        stage.sizeToScene();
+        stage.centerOnScreen();
+        stage.setTitle(LocalizationManager.get("app.title"));
+    }
+    private void closeChildWindows(){
+        Window owner = tableConferences.getScene().getWindow();
+        for(Window w : List.copyOf(Window.getWindows())){
+            if(w instanceof Stage s){
+                if (s.getOwner() == owner){
+                    s.close();
+                }
+            }
+        }
+    }
 
 }
