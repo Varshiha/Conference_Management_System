@@ -19,6 +19,7 @@ public  final class LocalizationManager
         if(locale != null)
         {
             currentLocale = locale;
+            Locale.setDefault(currentLocale);
             bundle = ResourceBundle.getBundle(BUNDLE_BASE_NAME,currentLocale);
         }
     }

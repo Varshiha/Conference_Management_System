@@ -21,6 +21,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import com.conferences.model.LocalizationManager;
 import java.util.Locale;
+import javafx.stage.Window;
 
 public class AdminPanelController{
     @FXML 
@@ -84,7 +85,6 @@ public class AdminPanelController{
                 service.alertMessage(LocalizationManager.get("alert.unauthorized.admin"), Alert.AlertType.ERROR);
                 try{
                     goToLogPage();
-
                 }catch(Exception e){
                     logger.log(Level.SEVERE, "Error redirecting to login page", e);
                 }
@@ -135,6 +135,7 @@ public class AdminPanelController{
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/CreateConference.fxml"), LocalizationManager.getBundle());
         Parent root = loader.load();
         Stage stage = new Stage();
+        stage.initOwner(createButton.getScene().getWindow());
         stage.setTitle(LocalizationManager.get("conf.create.heading"));
         stage.setScene(new Scene(root));
         stage.setResizable(false);
@@ -156,6 +157,7 @@ public class AdminPanelController{
         EditConferenceController editController = loader.getController();
         editController.setConference(selectedConference);
         Stage stage = new Stage();
+        stage.initOwner(editButton.getScene().getWindow());
         stage.setTitle(LocalizationManager.get("conf.edit.heading"));
         stage.setScene(new Scene(root));
         stage.setResizable(false);
@@ -228,6 +230,7 @@ public class AdminPanelController{
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/Reports.fxml"), LocalizationManager.getBundle());
         Parent root = loader.load();
         Stage stage = new Stage();
+        stage.initOwner(reportsButton.getScene().getWindow());
         stage.setTitle(LocalizationManager.get("report.heading"));
         stage.setScene(new Scene(root));
         stage.setResizable(false);
@@ -246,6 +249,9 @@ public class AdminPanelController{
     }
 
     private void reloadAdminPanel() throws Exception{
+        if(!checkAdmin()){
+            return;
+        }
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/AdminPanel.fxml"), LocalizationManager.getBundle());
         Parent root = loader.load();
         Stage stage = (Stage) englishSplitMenu.getScene().getWindow();
@@ -255,6 +261,7 @@ public class AdminPanelController{
 
     @FXML
     private void goToLogPage() throws Exception{
+        closeChildWindows();
         UserSession.clearSession();
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/LoginView.fxml"),LocalizationManager.getBundle());
         Parent root = loader.load();
@@ -272,5 +279,18 @@ public class AdminPanelController{
             return false;
         }
         return true;
+    }
+
+    private void closeChildWindows(){
+        Window owner = logoutButton.getScene().getWindow();
+        for(Window window : List.copyOf(Window.getWindows())){
+            if(window instanceof Stage){
+                Stage stage = (Stage) window;
+                if(stage.getOwner() == owner){
+                    stage.close();
+                }
+            }
+        }
+
     }
 }

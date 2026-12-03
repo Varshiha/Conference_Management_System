@@ -8,9 +8,10 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 public class ReportFactory {
-    public static Report createReport(int type) throws Exception{
+    public static Report createReport(int type, Window owner) throws Exception{
         String path;
         String title;
 
@@ -46,6 +47,7 @@ public class ReportFactory {
         FXMLLoader loader = new FXMLLoader(ReportFactory.class.getResource(path), LocalizationManager.getBundle());
         Parent root = loader.load();
         Stage stage = new Stage();
+        stage.initOwner(owner);
         stage.setTitle(LocalizationManager.get(title));
         stage.setScene(new Scene(root));
         //Get the controller

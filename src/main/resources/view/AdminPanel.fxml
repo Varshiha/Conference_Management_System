@@ -88,5 +88,4 @@
             <Button fx:id="reportsButton" mnemonicParsing="false" onAction="#reportsPage" prefHeight="30.0" prefWidth="142.0" text="%admin.button.reports" />
         </HBox>
     </bottom>
-
 </BorderPane>

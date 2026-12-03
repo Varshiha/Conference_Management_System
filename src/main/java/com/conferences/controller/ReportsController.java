@@ -9,6 +9,7 @@ import com.conferences.model.LocalizationManager;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
+import com.conferences.model.UserSession;
 
 public class ReportsController {
     @FXML 
@@ -32,8 +33,15 @@ public class ReportsController {
 
     @FXML 
     public void okReport() throws Exception{
+         if(!UserSession.isAdmin()){
+        service.alertMessage(
+            LocalizationManager.get("alert.unauthorized.admin"),
+            Alert.AlertType.ERROR
+        );
+        return;
+    }
         int selectedIndex = reportsOptionComboBox.getSelectionModel().getSelectedIndex();
-        Report report = ReportFactory.createReport(selectedIndex);
+        Report report = ReportFactory.createReport(selectedIndex, okButton.getScene().getWindow());
         if(report == null){
             service.alertMessage(LocalizationManager.get("report.alert.select"), Alert.AlertType.ERROR);
             return; 

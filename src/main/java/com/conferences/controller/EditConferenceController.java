@@ -1,6 +1,6 @@
 /**
- * Handles report selection and opens the selected
- * report using Report Factory.
+ * Handles user interactions and validates input
+ * when modifying an existing conference
  * 
  */
 package com.conferences.controller;
@@ -71,6 +71,13 @@ public class EditConferenceController {
 
     @FXML 
     public void editConference() throws SQLException{
+        if(!UserSession.isAdmin()){
+            service.alertMessage(
+                LocalizationManager.get("alert.unauthorized.admin"),
+                Alert.AlertType.ERROR
+            );
+            return;
+        }
         String title = titleTextField.getText();
         String error = service.titleValidation(title);
         if(error != null){
@@ -121,7 +128,7 @@ public class EditConferenceController {
                 Stage stage = (Stage) editButton.getScene().getWindow();
                 stage.close();
             }else{
-                service.alertMessage(LocalizationManager.get("conf.edit.notFound"), Alert.AlertType.ERROR);
+                service.alertMessage(LocalizationManager.get("conf.edit.notfound"), Alert.AlertType.ERROR);
             }
         }catch(SQLException e){
             service.alertMessage(LocalizationManager.get("conf.edit.error") + " " + e.getMessage(), Alert.AlertType.ERROR);

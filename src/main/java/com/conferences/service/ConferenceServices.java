@@ -188,7 +188,6 @@ public class ConferenceServices {
 				unregistered.add(c);
 			}
 		}
-		
 		return unregistered;
 	}
 }

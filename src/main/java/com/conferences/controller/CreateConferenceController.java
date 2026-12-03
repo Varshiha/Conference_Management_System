@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.sql.SQLException;
 import com.conferences.model.LocalizationManager;
+import com.conferences.model.UserSession;
 import com.conferences.DAO.ConferencesDAO;
 import com.conferences.model.Conference;
 import com.conferences.service.ConferenceServices;
@@ -61,6 +62,13 @@ public class CreateConferenceController {
 
     @FXML 
     public void createConference() throws Exception{
+        if(!UserSession.isAdmin()){
+            service.alertMessage(
+                LocalizationManager.get("alert.unauthorized.admin"),
+                Alert.AlertType.ERROR
+            );
+            return;
+        }
         String title = titleTextField.getText();
         String error = service.titleValidation(title);
         if(error != null){
