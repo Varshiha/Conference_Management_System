@@ -6,7 +6,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 
@@ -26,6 +29,7 @@ import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -41,14 +45,21 @@ public class ParticipantPanelController implements Initializable
     @FXML private TableColumn<Conference, LocalDateTime> colStartTime;
     @FXML private TableColumn<Conference, LocalDateTime> colEndTime;
     @FXML private TableColumn<Conference, String> colLocation;
+    @FXML private ComboBox<String> languageComboBox;
 
-    private ConferenceServices service = new ConferenceServices();
+    private final ConferenceServices service = new ConferenceServices();
     private static final ApplicationLogger logger = ApplicationLogger.getInstance();
     private int SQLStatementFlag = 0;
+    private boolean updLangCombo = false;
+    private final Map<String, Locale> languageMap = new LinkedHashMap<>();
     
     @Override
     @FXML public void initialize(URL url, ResourceBundle bundle)
     {
+        languageMap.put("English", Locale.ENGLISH);
+        languageMap.put("Français", Locale.FRENCH);
+        syncLanguageComboSelection();
+        applyLocalization();
         if(!UserSession.isLoggedIn())
         {
             Platform.runLater(() -> {
@@ -77,21 +88,15 @@ public class ParticipantPanelController implements Initializable
         ObservableList<Conference> dList = FXCollections.observableArrayList();
         String sql = "SELECT * FROM Conferences";
         switch (SQLStatementFlag){
-            case 0:
-                sql = "SELECT * FROM Conferences";
-                break;
-            case 1:
-                sql = """
+            case 0 -> sql = "SELECT * FROM Conferences";
+            case 1 -> sql = """
                 SELECT * 
                 FROM Conferences LEFT JOIN Registrations ON Conferences.C_ID = Registrations.C_ID
                 WHERE (Status = CONFIRMED) AND (U_ID ="""+UserSession.getCurrentUser().getId()+");";
-                break;
-            case 2:
-                sql = """
+            case 2 -> sql = """
                 SELECT * 
                 FROM Conferences LEFT JOIN Registrations ON Conferences.C_ID = Registrations.C_ID
                 WHERE (Status = WAITLISTED) AND (U_ID ="""+UserSession.getCurrentUser().getId()+");";
-                break;
         }
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -132,7 +137,17 @@ public class ParticipantPanelController implements Initializable
     @SuppressWarnings("unused")
     @FXML private void listWaitlisted(){SQLStatementFlag=2;}
     @SuppressWarnings("unused")
-    @FXML private void changeLanguage(){}
+    @FXML private void changeLanguage(){
+        if (updLangCombo){return;}
+        String sel = languageComboBox.getValue();
+        Locale chosenLocal = languageMap.getOrDefault(sel, Locale.ENGLISH);
+        LocalizationManager.setLocale(chosenLocal);
+        applyLocalization();
+    }
+
+    private void applyLocalization(){
+        // item.setText(LocalizationManager.get("id.label"));
+    }
 
     private void goToLogPage() throws Exception{
         closeChildWindows();
@@ -153,6 +168,20 @@ public class ParticipantPanelController implements Initializable
                 }
             }
         }
+    }
+    private void syncLanguageComboSelection()
+    {
+        updLangCombo = true;
+        if(Locale.FRENCH.getLanguage().equals(LocalizationManager.getLocale().getLanguage()))
+        {
+            languageComboBox.setValue("Français");
+        }
+        else
+        {
+          languageComboBox.setValue("English");
+        }
+
+        updLangCombo = false;
     }
 
 }
