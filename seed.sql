@@ -39,7 +39,7 @@ VALUES(3,'Daniel Ghosted',76,'PARTICIPANT');
 
 --CREDENTIALS
 INSERT INTO Credentials (U_ID,Email_Address,Password)
-VALUES(1,'admin@gmail.com','Adminpass123!');
+VALUES(1,'Sheeraj@gmail.com','Shreej@Pass123');
 
 INSERT INTO Credentials (U_ID,Email_Address,Password)
 VALUES(2,'varchar@gmail.com','Charpass123!');
@@ -56,4 +56,6 @@ INSERT INTO Registrations(C_ID, U_ID, Registration_Date, Status, Waitlist_Positi
 VALUES(5, 2, "2026-11-25 21:00", "WAITLISTED", 1);
 INSERT INTO Registrations(C_ID, U_ID, Registration_Date, Status, Waitlist_Position)
 VALUES(4, 1, "2026-11-05 09:00", "CONFIRMED", null);
+
+
 
