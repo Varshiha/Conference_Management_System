@@ -124,6 +124,10 @@ public class EditConferenceController {
         try{
             boolean updated = db.updateConference(conference);
             if(updated){
+                if(capacity > selectedConference.getCapacity()){
+                    service.promoteWaitlistedParticipants(conference.getConferenceID());
+                }
+                ConferenceNotifier.notifyObservers();
                 service.alertMessage(LocalizationManager.get("conf.edit.success"), Alert.AlertType.INFORMATION);
                 Stage stage = (Stage) editButton.getScene().getWindow();
                 stage.close();

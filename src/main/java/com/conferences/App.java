@@ -1,6 +1,5 @@
 package com.conferences;
 import java.sql.SQLException;
-
 import com.conferences.model.DatabaseConnection;
 import com.conferences.model.LocalizationManager;
 

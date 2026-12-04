@@ -16,6 +16,7 @@ public class ApplicationLogger {
     //other classes cant create other instances
     private ApplicationLogger(){}
 
+    //synchronized two avoid for example two threads from creating two instances of it if they access it at the same time
     public static synchronized ApplicationLogger getInstance(){
         if(instance == null){
             instance = new ApplicationLogger();

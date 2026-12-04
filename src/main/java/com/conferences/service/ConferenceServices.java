@@ -1,12 +1,12 @@
 /**
  * Provides business logic, conference validation 
  * registration calculations and reporting services.
- * 
  */
 package com.conferences.service;
 import java.time.LocalDateTime;
 import javafx.scene.control.Alert;
 import java.util.List;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.sql.SQLException;
 import com.conferences.DAO.UserDAO;
@@ -20,6 +20,7 @@ import com.conferences.model.LocalizationManager;
 import java.text.MessageFormat;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.Queue;
 
 public class ConferenceServices {
 
@@ -190,5 +191,71 @@ public class ConferenceServices {
 		}
 		return unregistered;
 	}
+
+	public void promoteWaitlistedParticipants(int conferenceID) throws SQLException{
+		ConferencesDAO cdb = new ConferencesDAO();
+		RegistrationsDAO rdb = new RegistrationsDAO();
+		Conference conference = cdb.getConferenceByID(conferenceID);
+		int available = getAvailableSeats(conferenceID, conference.getCapacity());
+
+		//create the waitlist queue
+		List<Registration> registrations = rdb.getRegistrationsByConference(conferenceID);
+		Queue<Registration> waitlist = new ArrayDeque<>();
+		registrations.stream()
+					.filter(r -> r.getStatus().equals("WAITLISTED"))
+					.sorted(Comparator.comparing(Registration::getWaitlistPosition))
+					.forEach(waitlist::offer);
+
+		
+		while(available > 0 && !waitlist.isEmpty()){
+			Registration r = waitlist.poll();
+			if(hasSchedulingConflict(r.getUserId(), conference)){
+				continue;
+			}
+			r.setStatus("CONFIRMED");
+			r.setWaitlistPosition(null);
+			if(rdb.updateRegistration(r)){
+				available--;
+			}
+
+		}
+
+		List<Registration> remaining = rdb.getRegistrationsByConference(conferenceID)
+										.stream()
+										.filter(r -> r.getStatus().equals("WAITLISTED"))
+										.sorted(Comparator.comparing(Registration::getWaitlistPosition))
+										.toList();
+
+		int position = 1;
+		for(Registration r : remaining){
+			r.setWaitlistPosition(position);
+			rdb.updateRegistration(r);
+			position++;
+		}
+
+	}
+
+	public boolean hasSchedulingConflict(int userID, Conference conference) throws SQLException{
+		RegistrationsDAO rdb = new RegistrationsDAO();
+		ConferencesDAO cdb = new ConferencesDAO();
+
+		List<Registration> registrations = rdb.getRegistrationsByUser(userID);
+
+		for(Registration r : registrations){
+			if(r.getStatus().equals("CONFIRMED") && r.getConferenceId() != conference.getConferenceID()){
+
+				Conference other = cdb.getConferenceByID(r.getConferenceId());
+
+				if(conference.getStartDateTime().isBefore(other.getEndDateTime()) &&
+				conference.getEndDateTime().isAfter(other.getStartDateTime())){
+					return true;
+				}
+			}
+		}
+		return false;
+}
+
+
+
 }
 

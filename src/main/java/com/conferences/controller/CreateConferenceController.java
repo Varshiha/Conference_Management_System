@@ -106,6 +106,7 @@ public class CreateConferenceController {
         ConferencesDAO db = new ConferencesDAO();
         try{
             if(db.addConference(conference)){
+                ConferenceNotifier.notifyObservers();
                 service.alertMessage(LocalizationManager.get("conf.create.success"), Alert.AlertType.INFORMATION);
                 Stage stage = (Stage) createButton.getScene().getWindow();
                 stage.close();

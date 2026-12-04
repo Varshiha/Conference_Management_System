@@ -23,7 +23,7 @@ import com.conferences.model.LocalizationManager;
 import java.util.Locale;
 import javafx.stage.Window;
 
-public class AdminPanelController{
+public class AdminPanelController implements ConferenceObserver{
     @FXML 
     private TableView<Conference> conferenceTableView;
     @FXML 
@@ -125,6 +125,7 @@ public class AdminPanelController{
             }
         }
 		conferenceTableView.getItems().setAll(conferences);	
+        ConferenceNotifier.addObserver(this);
     }
 
     @FXML
@@ -190,7 +191,7 @@ public class AdminPanelController{
                 boolean deleted = db.deleteConference(selectedConference.getConferenceID());
                 if(deleted){
                     service.alertMessage(LocalizationManager.get("admin.alert.delete.success"), Alert.AlertType.INFORMATION);
-                    refreshConferencePage();
+                    ConferenceNotifier.notifyObservers();
                 }else{
                     service.alertMessage(LocalizationManager.get("admin.alert.delete.failed"), Alert.AlertType.ERROR);
                 }
@@ -254,6 +255,7 @@ public class AdminPanelController{
         }
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/AdminPanel.fxml"), LocalizationManager.getBundle());
         Parent root = loader.load();
+        ConferenceNotifier.removeObserver(this);
         Stage stage = (Stage) englishSplitMenu.getScene().getWindow();
         stage.setScene(new Scene(root));
 
@@ -261,6 +263,7 @@ public class AdminPanelController{
 
     @FXML
     private void goToLogPage() throws Exception{
+        ConferenceNotifier.removeObserver(this);
         closeChildWindows();
         UserSession.clearSession();
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/LoginView.fxml"),LocalizationManager.getBundle());
@@ -292,5 +295,14 @@ public class AdminPanelController{
             }
         }
 
+    }
+
+    @Override
+    public void onConferenceChanged(){
+        try{
+             refreshConferencePage();
+        }catch(SQLException e){
+             logger.log(Level.SEVERE, "Error refreshing conferences", e);
+        }
     }
 }

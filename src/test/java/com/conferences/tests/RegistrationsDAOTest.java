@@ -33,7 +33,7 @@ public class RegistrationsDAOTest {
 
     @Test 
     public void testGetRegistrationById() throws SQLException{
-        r = new Registration(6, 2,  LocalDateTime.of(2026, 11, 5, 16, 0), "CONFIRMED", null);
+        r = new Registration(4, 2,  LocalDateTime.of(2026, 11, 5, 16, 0), "CONFIRMED", null);
         rd.addRegistration(r);
         Registration r1 = rd.getRegistrationById(r.getRegistrationId());
         assertEquals("CONFIRMED", r1.getStatus());
@@ -51,7 +51,7 @@ public class RegistrationsDAOTest {
     @Test 
     public void testGetRegistrationsByConference() throws SQLException{
         int before = rd.getRegistrationsByConference(4).size();
-        r = new Registration(4, 5,  LocalDateTime.of(2026, 11, 5, 16, 0), "CONFIRMED", null);
+        r = new Registration(4, 2,  LocalDateTime.of(2026, 11, 5, 16, 0), "CONFIRMED", null);
         rd.addRegistration(r);
         List<Registration> conferencesReg = rd.getRegistrationsByConference(r.getConferenceId());
         assertEquals(before+1, conferencesReg.size());
