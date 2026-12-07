@@ -25,8 +25,6 @@ public class ConferenceParticipantController implements Report{
     @FXML 
     private TableColumn<User, String> fullNameColumn;
     @FXML 
-    private Button viewButton;
-    @FXML 
     private Button closeCPButton;
     private ConferencesDAO db = new ConferencesDAO();
     private ConferenceServices service = new ConferenceServices();
@@ -37,16 +35,20 @@ public class ConferenceParticipantController implements Report{
 
     @FXML 
     public void initialize() throws SQLException{
-        conferences = db.getAllConferences();
+         conferences = db.getAllConferences();
+
         for(Conference c : conferences){
             conferenceComboBox.getItems().add(c.getTitle());
-        }    
-        conferenceComboBox.getSelectionModel().selectFirst();  
+        }
+        
         participantTableView.setPlaceholder(new Label(LocalizationManager.get("report.empty")));  
+        if(!conferences.isEmpty()){
+            conferenceComboBox.getSelectionModel().selectFirst();
+            refreshParticipantTable();
+        }
     }
     
-    @FXML
-    public void viewParticipantTable() throws SQLException{
+    public void refreshParticipantTable() throws SQLException{
         selectedIndex = conferenceComboBox.getSelectionModel().getSelectedIndex();
         if(selectedIndex == -1){
             service.alertMessage(LocalizationManager.get("report.alert.conference.select"), Alert.AlertType.ERROR);

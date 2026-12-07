@@ -16,7 +16,7 @@
          </font>
       </Label>
       <Label layoutX="20.0" layoutY="59.0" prefHeight="25.0" prefWidth="175.0" text="%report.select.participant" />
-      <ComboBox fx:id="participantComboBox" layoutX="195.0" layoutY="59.0" prefHeight="25.0" prefWidth="210.0" />
+      <ComboBox fx:id="participantComboBox" layoutX="195.0" layoutY="59.0" onAction="#refreshConferenceTable" prefHeight="25.0" prefWidth="210.0" />
       <TableView fx:id="conferenceTableView" layoutX="12.0" layoutY="104.0" prefHeight="200.0" prefWidth="396.0">
          <columns>
             <TableColumn fx:id="idColumn" prefWidth="60.0" text="ID" />
@@ -24,7 +24,6 @@
             <TableColumn fx:id="statusColumn" prefWidth="120.0" text="%report.column.status" />
          </columns>
       </TableView>
-      <Button fx:id="viewButton" layoutX="205.0" layoutY="321.0" mnemonicParsing="false" onAction="#viewConferenceTable" prefHeight="25.0" prefWidth="95.0" text="%report.button.view" />
       <Button fx:id="closePRButton" layoutX="310.0" layoutY="321.0" mnemonicParsing="false" onAction="#closeParticipantRegistered" prefHeight="25.0" prefWidth="95.0" text="%report.button.close" />
    </children>
 </AnchorPane>

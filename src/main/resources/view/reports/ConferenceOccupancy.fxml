@@ -15,12 +15,11 @@
          </font>
       </Label>
       <Label layoutX="20.0" layoutY="63.0" text="%report.select.conference" />
-      <ComboBox fx:id="conferenceComboBox" layoutX="230.0" layoutY="59.0" prefHeight="25.0" prefWidth="215.0" />
+      <ComboBox fx:id="conferenceComboBox" layoutX="230.0" layoutY="59.0" onAction="#refreshOccupancy" prefHeight="25.0" prefWidth="215.0" />
       <Label layoutX="20.0" layoutY="109.0" text="%report.occupancy.number" />
       <TextField fx:id="numberTextField" layoutX="230.0" layoutY="105.0" prefHeight="25.0" prefWidth="215.0" editable="false" />
       <Label layoutX="20.0" layoutY="145.0" text="%report.occupancy.percentage" />
       <TextField fx:id="percentageTextField" layoutX="230.0" layoutY="141.0" prefHeight="25.0" prefWidth="215.0" editable="false" />
-      <Button fx:id="viewButton" layoutX="245.0" layoutY="181.0" mnemonicParsing="false" onAction="#viewOccupancy" prefHeight="25.0" prefWidth="95.0" text="%report.button.view" />
       <Button fx:id="closeCOcButton" layoutX="350.0" layoutY="181.0" mnemonicParsing="false" onAction="#closeConferenceOccupancy" prefHeight="25.0" prefWidth="95.0" text="%report.button.close" />
    </children>
 </AnchorPane>

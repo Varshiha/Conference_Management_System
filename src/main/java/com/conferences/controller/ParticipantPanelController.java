@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
+import java.time.format.DateTimeFormatter;
 
 import com.conferences.model.Conference;
 import com.conferences.model.DatabaseConnection;
@@ -103,13 +104,14 @@ public class ParticipantPanelController implements Initializable
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql))
             {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
                 while (rs.next())
                 {
                     int id = rs.getInt("C_ID");
                     String title = rs.getString("Title");
                     int cap = rs.getInt("Capacity");
-                    LocalDateTime startTime = rs.getObject("Start_DateTime", LocalDateTime.class);
-                    LocalDateTime endTime = rs.getObject("End_DateTime", LocalDateTime.class);
+                    LocalDateTime startTime = LocalDateTime.parse(rs.getString("Start_DateTime"), formatter);
+                    LocalDateTime endTime = LocalDateTime.parse(rs.getString("End_DateTime"), formatter);
                     String location = rs.getString("Location");
 
                     dList.add(new Conference(id, title, cap, startTime, endTime, location));

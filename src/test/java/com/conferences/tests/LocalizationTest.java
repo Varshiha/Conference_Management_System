@@ -5,7 +5,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class LocalizationTes 
+public class LocalizationTest
 {
     @Test 
     public void testSwitchToEnglishAndFrench()

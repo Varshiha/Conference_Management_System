@@ -25,8 +25,6 @@ public class ConferenceOccupancyController implements Report{
      @FXML 
     private TextField percentageTextField;
     @FXML 
-    private Button viewButton;
-    @FXML 
     private Button closeCOcButton;
     private ConferencesDAO db = new ConferencesDAO();
     private ConferenceServices service = new ConferenceServices();
@@ -42,10 +40,9 @@ public class ConferenceOccupancyController implements Report{
             conferenceComboBox.getItems().add(c.getTitle());
         }
         conferenceComboBox.getSelectionModel().selectFirst();
+        refreshOccupancy();
     }
-
-    @FXML
-    public void viewOccupancy() throws SQLException{
+    public void refreshOccupancy() throws SQLException{
         selectedIndex = conferenceComboBox.getSelectionModel().getSelectedIndex();
         if(selectedIndex == -1){
             service.alertMessage(LocalizationManager.get("report.alert.conference.select"), Alert.AlertType.ERROR);

@@ -33,8 +33,6 @@ public class ParticipantRegisteredController implements Report{
     @FXML 
     private TableColumn<Conference, String> statusColumn;
     @FXML 
-    private Button viewButton;
-    @FXML 
     private Button closePRButton;
     private UserDAO udb = new UserDAO();
     private ConferencesDAO cdb = new ConferencesDAO();
@@ -51,14 +49,17 @@ public class ParticipantRegisteredController implements Report{
         for(User p : participants){
             participantComboBox.getItems().add(p.getFullName());
         }        
-        participantComboBox.getSelectionModel().selectFirst();
         conferenceTableView.setPlaceholder(new Label(LocalizationManager.get("report.empty")));
+        if(!participants.isEmpty()){
+            participantComboBox.getSelectionModel().selectFirst();
+            refreshConferenceTable();
+        }
     }
-    @FXML
-    public void viewConferenceTable() throws SQLException{
+
+    public void refreshConferenceTable() throws SQLException{
         selectedIndex = participantComboBox.getSelectionModel().getSelectedIndex();
         if(selectedIndex == -1){
-            service.alertMessage(LocalizationManager.get("report.alert.participants.select"), Alert.AlertType.ERROR);
+            service.alertMessage(LocalizationManager.get("report.alert.participant.select"), Alert.AlertType.ERROR);
             return;
         }
         selectedParticipant = participants.get(selectedIndex);
