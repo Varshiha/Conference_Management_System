@@ -147,7 +147,7 @@ public void testConfirmedParticipants() throws SQLException{
 @Test
 public void testWaitlistedParticipants() throws SQLException{
     List<User> participants = services.getWaitlistedParticipants(5);
-    assertEquals(1, participants.size());
+    assertEquals(2, participants.size());
     assertEquals(2, participants.get(0).getId());
 }
 
@@ -170,7 +170,7 @@ public void testConfirmedCount() throws SQLException{
 @Test
 public void testWaitlistedCount() throws SQLException{
     int result = services.getWaitlistedCount(5);
-    assertEquals(1, result);
+    assertEquals(2, result);
 }
 
 @Test

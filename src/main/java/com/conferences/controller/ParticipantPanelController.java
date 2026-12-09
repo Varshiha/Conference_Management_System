@@ -1,13 +1,9 @@
 package com.conferences.controller;
-
 import java.io.IOException;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.text.MessageFormat;
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -15,16 +11,12 @@ import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.logging.Level;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.time.format.DateTimeFormatter;
-
 import com.conferences.DAO.ConferencesDAO;
 import com.conferences.DAO.RegistrationsDAO;
-import com.conferences.service.ApplicationLogger;
-import com.conferences.service.ConferenceServices;
+import com.conferences.service.*;
 import com.conferences.model.*;
-
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -33,7 +25,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -44,7 +35,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
-import javafx.stage.Window;
 
 public class ParticipantPanelController implements Initializable
 {
@@ -78,6 +68,7 @@ public class ParticipantPanelController implements Initializable
     private final RegistrationsDAO registrationsDAO = new RegistrationsDAO();
     private static final ApplicationLogger logger = ApplicationLogger.getInstance();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private RegistrationsServices registrationService = new RegistrationsServices();
 
     //0= all conferences, 1= user confirmed , 2= user waitlisted
 
@@ -93,11 +84,10 @@ public class ParticipantPanelController implements Initializable
         languageComboBox.getItems().setAll(languageMap.keySet());
         syncLanguageComboSelection();
         applyLocalization();
-        if(!UserSession.isLoggedIn() || UserSession.getCurrentUser()==null)
+        if(!UserSession.isLoggedIn() || !UserSession.isParticipant())
         {
             Platform.runLater(() -> {
-                service.alertMessage(LocalizationManager.get("alert.isLoggedIn"), Alert.AlertType.ERROR);
-                try{
+                service.alertMessage(LocalizationManager.get("participant.alert.unauthorized"), Alert.AlertType.ERROR);                try{
                     goToLogPage(null);
                 } catch(Exception e){
                     logger.log(Level.SEVERE, "Error Redirecting to login page.", e);
@@ -180,7 +170,7 @@ public class ParticipantPanelController implements Initializable
             {
                 continue;
             }
-            if(viewMode == 1 && !waitlistedConferenceIds.contains(confId))
+            if(viewMode == 2 && !waitlistedConferenceIds.contains(confId))
             {
                 continue;
             }
@@ -194,7 +184,7 @@ public class ParticipantPanelController implements Initializable
             c.setWaitlisted(waitlisted);
             c.setAvailable(available);
             c.setFull(isFull);
-            c.setFullStatus(LocalizationManager.get(isFull ? "participant.status.yes":"paticipant.status.no"));
+            c.setFullStatus(LocalizationManager.get( isFull ? "participant.status.yes" : "participant.status.no"));
 
             displayList.add(c);
         }
@@ -207,37 +197,113 @@ public class ParticipantPanelController implements Initializable
     private void refreshConferences()
     {
         viewMode =0;
+        updateButtonStyles();
         reloadQuietly();
     }
+
+    private void reloadQuietly() {
+    try {
+        loadData();
+    } catch (SQLException e) {
+        logger.log(Level.SEVERE, "Error loading conferences.", e);
+
+        service.alertMessage(
+            LocalizationManager.get("participant.alert.loadError"),
+            Alert.AlertType.ERROR
+        );
+    }
+}
 
 
     //Methods
     @FXML
-    @SuppressWarnings("unused")
-    private void cancel(){
-        Stage s = (Stage) tableConferences.getScene().getWindow();
-        s.close();
+    private void cancelRegistration(){
+        Conference selected = tableConferences.getSelectionModel().getSelectedItem();
+        if(selected == null){
+            service.alertMessage(LocalizationManager.get("participant.alert.selectToCancel"), Alert.AlertType.WARNING);
+            return;
+        }
+
+        User user = UserSession.getCurrentUser();
+        if(user == null || !UserSession.isParticipant()){
+            return;
+        }
+
+        try{
+            String result = registrationService.cancelRegistration(user.getId(), selected.getConferenceID());
+            registrationService.cancellationAlert(result);
+            reloadQuietly();
+        }catch(SQLException e){
+            logger.log(Level.SEVERE, "Error cancelling registration.", e);
+            registrationService.cancellationAlert("FAILED");
+        }
+
+
     }
 
-    @SuppressWarnings("unused")
-    @FXML private void register(){}
+    //@SuppressWarnings("unused")
+    @FXML private void register(){
+        Conference selected = tableConferences.getSelectionModel().getSelectedItem();
+        if(selected == null){
+            service.alertMessage(LocalizationManager.get("participant.alert.selectConference"), Alert.AlertType.WARNING);
+            return;
+        }
+        User user = UserSession.getCurrentUser();
+        if(user == null || !UserSession.isParticipant()){
+            return;
+        }
+
+        try{
+            String result = registrationService.registerParticipant(user.getId(), selected.getConferenceID());
+            registrationService.registrationAlert(result);
+            reloadQuietly();
+        }catch(SQLException e){
+            logger.log(Level.SEVERE, "Error registering participant.", e);
+            registrationService.registrationAlert("FAILED");
+        }
+    }
 
     // These first 2 will change a flag int (will add later) and that will change the sql in loadData().
-    @SuppressWarnings("unused")
-    @FXML private void listConfirmed(){SQLStatementFlag=1;}
-    @SuppressWarnings("unused")
-    @FXML private void listWaitlisted(){SQLStatementFlag=2;}
-    @SuppressWarnings("unused")
-    @FXML private void changeLanguage(){
-        if (updLangCombo){return;}
-        String sel = languageComboBox.getValue();
-        Locale chosenLocal = languageMap.getOrDefault(sel, Locale.ENGLISH);
-        LocalizationManager.setLocale(chosenLocal);
-        applyLocalization();
+    //@SuppressWarnings("unused")
+    @FXML private void listConfirmed()
+    {
+        viewMode = 1;
+        updateButtonStyles();
+        reloadQuietly();
     }
+    //@SuppressWarnings("unused")
+    @FXML 
+    private void listWaitlisted()
+    {
+        viewMode = 2;
+        updateButtonStyles();
+        reloadQuietly();
+    }
+    //@SuppressWarnings("unused")
+    @FXML
+private void changeLanguage(){
+    if(updLangCombo){
+        return;
+    }
+
+    String sel = languageComboBox.getValue();
+    Locale chosenLocal = languageMap.getOrDefault(sel, Locale.ENGLISH);
+
+    LocalizationManager.setLocale(chosenLocal);
+
+    System.out.println("Selected language: " + sel);
+    System.out.println("Current locale: " + LocalizationManager.getLocale());
+
+    switchScene(null, "/view/ParticipantPanelView.fxml");
+}
 
     private void applyLocalization(){
         // item.setText(LocalizationManager.get("id.label"));
+        User user = UserSession.getCurrentUser();
+
+        if(user != null){
+            welcomeLabel.setText(MessageFormat.format(LocalizationManager.get("participant.welcome"),user.getFullName()));
+        }
     }
 
     private void goToLogPage(ActionEvent event) 
@@ -245,9 +311,9 @@ public class ParticipantPanelController implements Initializable
         switchScene(event, "/view/LoginView.fxml");
     }
 
-   @FXML 
-    private void handleLogOut(ActionEvent event)
-    {
+   @FXML
+    private void handleLogout(ActionEvent event){
+        UserSession.clearSession();
         switchScene(event, "/view/LoginView.fxml");
     }
 
@@ -258,7 +324,7 @@ public class ParticipantPanelController implements Initializable
             URL fxmlURL = getClass().getResource(fxmlPath);
             FXMLLoader loader = new FXMLLoader(fxmlURL,LocalizationManager.getBundle());
             Parent root = loader.load();
-            Stage stage = (Stage)((Node)event.getSource()).getScene().getWindow();
+            Stage stage = (Stage) tableConferences.getScene().getWindow();
             Scene currentScene = stage.getScene();
             if(currentScene == null)
             {
@@ -288,6 +354,17 @@ public class ParticipantPanelController implements Initializable
         }
 
         updLangCombo = false;
+    }
+
+    private void updateButtonStyles(){
+        confirmedButton.setStyle("");
+        waitlistedButton.setStyle("");
+
+        if(viewMode == 1){
+            confirmedButton.setStyle("-fx-background-color: #9e1128; -fx-text-fill: white;");
+        }else if(viewMode == 2){
+            waitlistedButton.setStyle("-fx-background-color: #9e1128; -fx-text-fill: white;");
+        }
     }
 
 }

@@ -126,6 +126,13 @@ public class AdminPanelController implements ConferenceObserver{
         }
 		conferenceTableView.getItems().setAll(conferences);	
         ConferenceNotifier.addObserver(this);
+
+        buttonEffects(createButton);
+        buttonEffects(editButton);
+        buttonEffects(deleteButton);
+        buttonEffects(refreshButton);
+        buttonEffects(reportsButton);
+        buttonEffects(logoutButton);
     }
 
     @FXML
@@ -304,5 +311,13 @@ public class AdminPanelController implements ConferenceObserver{
         }catch(SQLException e){
              logger.log(Level.SEVERE, "Error refreshing conferences", e);
         }
+    }
+
+    private void buttonEffects(Button button){
+        String defaultStyle = button.getStyle();
+
+        button.setOnMouseEntered(e -> { button.setStyle(defaultStyle + "; -fx-background-color: #9e1128; -fx-text-fill: white; -fx-cursor: hand;");});
+        button.setOnMouseExited(e -> {
+        button.setStyle(defaultStyle);});
     }
 }

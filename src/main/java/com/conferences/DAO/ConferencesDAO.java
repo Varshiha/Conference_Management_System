@@ -47,17 +47,28 @@ public class ConferencesDAO {
     }
 
     public boolean deleteConference(int conferenceID) throws SQLException {
-        String sql = "DELETE FROM Conferences WHERE C_ID = ?";
-        try(Connection con = DatabaseConnection.getConnection();
-            PreparedStatement pstmt = con.prepareStatement(sql)){
-            pstmt.setInt(1, conferenceID);
-            int rowsAffected = pstmt.executeUpdate();
+    String deleteRegistrations = "DELETE FROM Registrations WHERE C_ID = ? AND Status = 'CANCELLED'";
+    String deleteConference = "DELETE FROM Conferences WHERE C_ID = ?";
+    try(Connection con = DatabaseConnection.getConnection()){
+        con.setAutoCommit(false);
+        try(PreparedStatement pstmt1 = con.prepareStatement(deleteRegistrations);
+            PreparedStatement pstmt2 = con.prepareStatement(deleteConference)){
+            pstmt1.setInt(1, conferenceID);
+            pstmt1.executeUpdate();
+            pstmt2.setInt(1, conferenceID);
+            int rowsAffected = pstmt2.executeUpdate();
+            con.commit();
             return rowsAffected > 0;
         }catch(SQLException e){
-            logger.log(Level.SEVERE, "Error deleting conference: ", e);
+            con.rollback();
             throw e;
         }
+
+    }catch(SQLException e){
+        logger.log(Level.SEVERE, "Error deleting conference: ", e);
+        throw e;
     }
+}
 
     public boolean updateConference(Conference c) throws SQLException {
         String sql = "UPDATE Conferences SET Title = ?, Capacity = ?, Start_DateTime = ?, End_DateTime = ?, Location = ? WHERE C_ID = ?";
